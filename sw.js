@@ -1,5 +1,5 @@
 // Minimal PWA Service Worker (static shell only; never caches GAS API responses or tokens)
-const CACHE_NAME = 'ai-review-pwa-shell-v1';
+const CACHE_NAME = 'ai-review-pwa-shell-v2';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './favicon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {

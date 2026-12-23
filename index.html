@@ -372,7 +372,10 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <h3 class="text-[13px] font-bold text-slate-900">優先試用精選</h3>
-            <button type="button" onclick="switchTab('cards')" class="text-[11.5px] font-semibold text-sky-600">睇全部 →</button>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="quickSortJump('newest')" class="text-[11.5px] font-semibold text-emerald-600">最新收錄 →</button>
+              <button type="button" onclick="switchTab('cards')" class="text-[11.5px] font-semibold text-sky-600">睇全部 →</button>
+            </div>
           </div>
           <div id="overviewTopPicks" class="space-y-2"></div>
         </div>
@@ -393,16 +396,20 @@
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="categoryPills"></div>
 
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-[11px] font-medium text-slate-500 shrink-0">排序</span>
-              <select id="sortSelect" class="h-8 pl-2.5 pr-6 rounded-xl bg-white border border-slate-200 text-[11.5px] font-semibold text-slate-700 focus:outline-none shadow-sm">
+              <select id="sortSelect" class="h-8 pl-2.5 pr-6 rounded-xl bg-white border border-slate-200 text-[11.5px] font-semibold text-slate-700 focus:outline-none shadow-sm max-w-[180px]">
+                <option value="newest">最新收錄（新→舊）</option>
+                <option value="oldest">最早收錄（舊→新）</option>
                 <option value="score_desc">實用指數 ↓</option>
                 <option value="stars_desc">GitHub Stars ↓</option>
-                <option value="id_asc">編號順序 (A→Z)</option>
                 <option value="status_priority">試用優先度</option>
+                <option value="safety_first">安全初檢優先</option>
+                <option value="id_asc">編號順序 (1→N)</option>
+                <option value="name_asc">項目名稱 (A→Z)</option>
               </select>
             </div>
-            <button type="button" onclick="openFilterSheet()" class="h-8 px-3 rounded-xl bg-white border border-slate-200 text-[11.5px] font-semibold text-slate-700 flex items-center gap-1.5 shadow-sm active:scale-95">
+            <button type="button" onclick="openFilterSheet()" class="h-8 px-3 rounded-xl bg-white border border-slate-200 text-[11.5px] font-semibold text-slate-700 flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0">
               <svg class="ico w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
               <span>進階篩選</span>
               <span id="activeFilterBadge" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-sky-600 text-white text-[10px] items-center justify-center tabular-nums">0</span>
@@ -616,20 +623,40 @@
       </div>
       <div class="overflow-y-auto px-4 py-3.5 space-y-4 flex-1">
         <div>
-          <div class="text-[11.5px] font-bold text-slate-700 mb-2">開源性質</div>
-          <div class="flex flex-wrap gap-2" id="filterOpenGroup"></div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">收錄時間</div>
+          <div class="flex flex-wrap gap-2" id="filterDateGroup"></div>
+        </div>
+        <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">最低實用指數</div>
+          <div class="flex flex-wrap gap-2" id="filterScoreGroup"></div>
+        </div>
+        <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">試用狀態</div>
+          <div class="flex flex-wrap gap-2" id="filterTrialGroup"></div>
         </div>
         <div>
           <div class="text-[11.5px] font-bold text-slate-700 mb-2">安全初檢</div>
           <div class="flex flex-wrap gap-2" id="filterSafetyGroup"></div>
         </div>
         <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">支援平台</div>
+          <div class="flex flex-wrap gap-2" id="filterPlatformGroup"></div>
+        </div>
+        <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">開源性質</div>
+          <div class="flex flex-wrap gap-2" id="filterOpenGroup"></div>
+        </div>
+        <div>
           <div class="text-[11.5px] font-bold text-slate-700 mb-2">收費模式</div>
           <div class="flex flex-wrap gap-2" id="filterPriceGroup"></div>
         </div>
+        <div id="filterProjectSection" class="hidden">
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">對應個人項目／場景</div>
+          <div class="flex flex-wrap gap-2" id="filterProjectGroup"></div>
+        </div>
         <div>
-          <div class="text-[11.5px] font-bold text-slate-700 mb-2">試用狀態</div>
-          <div class="flex flex-wrap gap-2" id="filterTrialGroup"></div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">釘選對比篩選</div>
+          <div class="flex flex-wrap gap-2" id="filterPinnedGroup"></div>
         </div>
       </div>
       <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex gap-2 shrink-0" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));">
@@ -644,6 +671,7 @@
   <script>
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyxgfPDclqAQi0nB3c_K8Xa8MNy2DnBy6N3hgJTkUkABIp3EwCJnupkKyTTmfUCbkVT/exec';
     const TRIAL_OPTIONS = ['未試', '排隊中', '試用中', '已落地', '暫緩', '放棄'];
+    const VALID_SORTS = ['newest', 'oldest', 'score_desc', 'stars_desc', 'status_priority', 'safety_first', 'id_asc', 'name_asc'];
     const STORAGE_KEY = 'ai_review_pwa_v1';
 
     let auth = {
@@ -669,7 +697,12 @@
       safetyFilter: '全部',
       priceFilter: '全部',
       trialFilter: '全部',
-      sort: 'score_desc',
+      dateRangeFilter: '全部',
+      minScoreFilter: '全部',
+      platformFilter: '全部',
+      projectFilter: '全部',
+      pinnedOnly: '全部',
+      sort: 'newest',
       pinned: [],
       anchorId: '',
       accentLeft: false
@@ -792,7 +825,7 @@
 
     function applyServerPayload(payload) {
       if (!payload || !payload.ok || !Array.isArray(payload.items)) return false;
-      state.items = payload.items;
+      state.items = payload.items.map((item, idx) => Object.assign({}, item, { _idx: idx }));
       state.blacklist = Array.isArray(payload.blacklist) ? payload.blacklist : [];
       if (payload.meta) {
         state.meta = Object.assign(state.meta, payload.meta);
@@ -860,6 +893,7 @@
         if (typeof r.token === 'string') auth.token = r.token;
         if (typeof r.apiUrl === 'string' && r.apiUrl.trim()) auth.apiUrl = r.apiUrl.trim();
         if (Array.isArray(r.pinned)) state.pinned = r.pinned.slice(0, 4);
+        if (typeof r.sort === 'string' && VALID_SORTS.includes(r.sort)) state.sort = r.sort;
         if (r.accentLeft) { state.accentLeft = true; document.body.classList.add('accent-left'); }
       } catch (e) {}
     }
@@ -870,6 +904,7 @@
           token: auth.token,
           apiUrl: auth.apiUrl,
           pinned: state.pinned,
+          sort: state.sort,
           accentLeft: state.accentLeft
         }));
       } catch (e) {}
@@ -954,6 +989,78 @@
       switchTab('cards');
     }
 
+    function quickSortJump(sortMode) {
+      resetAllFilters(true);
+      state.sort = sortMode;
+      saveLocalPrefs();
+      switchTab('cards');
+    }
+
+    function parseIdNum(id) {
+      const m = String(id || '').match(/(\d+)/);
+      return m ? parseInt(m[1], 10) : -1;
+    }
+
+    function parseDateMs(dateStr) {
+      if (!dateStr) return 0;
+      const m = String(dateStr).trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (!m) return 0;
+      return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    }
+
+    function matchesDateRange(dateStr, range) {
+      if (range === '全部') return true;
+      const ms = parseDateMs(dateStr);
+      if (!ms) return false;
+      const now = new Date();
+      const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.floor((todayUtc - ms) / 86400000);
+      if (range === '今日') return diffDays <= 0;
+      if (range === '近 7 日') return diffDays <= 7;
+      if (range === '近 30 日') return diffDays <= 30;
+      return true;
+    }
+
+    function matchesPlatform(platformStr, target) {
+      if (target === '全部') return true;
+      const p = String(platformStr || '').toLowerCase();
+      if (target === 'macOS') return /macos|apple silicon|mac\b/.test(p);
+      if (target === 'Windows') return /windows|\bwin\b/.test(p);
+      if (target === 'Linux') return /linux/.test(p);
+      if (target === 'Docker') return /docker/.test(p);
+      if (target === '網頁/瀏覽器') return /網頁|瀏覽器|web|pages|saas|cloud|雲端/.test(p);
+      if (target === 'iOS/Android') return /ios|android|手機|mobile/.test(p);
+      return true;
+    }
+
+    function splitProjectTags(raw) {
+      return String(raw || '')
+        .split(/[\/／、,，]+/)
+        .map(s => s.trim())
+        .filter(s => s && s !== '待定場景');
+    }
+
+    function getProjectFilterOptions() {
+      const counts = new Map();
+      state.items.forEach(i => {
+        splitProjectTags(i.myProjects).forEach(tag => {
+          counts.set(tag, (counts.get(tag) || 0) + 1);
+        });
+      });
+      return Array.from(counts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 14)
+        .map(e => e[0]);
+    }
+
+    function compareNewest(a, b) {
+      const da = parseDateMs(a.date), db = parseDateMs(b.date);
+      if (db !== da) return db - da;
+      const na = parseIdNum(a.id), nb = parseIdNum(b.id);
+      if (nb !== na) return nb - na;
+      return (b._idx ?? 0) - (a._idx ?? 0);
+    }
+
     function getFiltered() {
       const q = state.search.trim().toLowerCase();
       const l = state.items.filter(i => {
@@ -962,20 +1069,45 @@
         if (state.safetyFilter !== '全部' && i.safety !== state.safetyFilter) return false;
         if (state.priceFilter !== '全部' && i.pricing !== state.priceFilter) return false;
         if (state.trialFilter !== '全部' && i.trialStatus !== state.trialFilter) return false;
-        if (q && ![i.id, i.name, i.category, i.replaces, i.summary, i.myProjects, i.platform].join(' ').toLowerCase().includes(q)) return false;
+        if (!matchesDateRange(i.date, state.dateRangeFilter)) return false;
+        if (state.minScoreFilter === '5 分滿分' && i.score < 5) return false;
+        if (state.minScoreFilter === '4 分以上' && i.score < 4) return false;
+        if (state.minScoreFilter === '3 分以上' && i.score < 3) return false;
+        if (!matchesPlatform(i.platform, state.platformFilter)) return false;
+        if (state.projectFilter !== '全部' && !splitProjectTags(i.myProjects).includes(state.projectFilter)) return false;
+        if (state.pinnedOnly === '只看已釘選' && !state.pinned.includes(i.id)) return false;
+        if (q && ![i.id, i.date, i.name, i.category, i.replaces, i.summary, i.myProjects, i.platform, i.license].join(' ').toLowerCase().includes(q)) return false;
         return true;
       });
       const po = { '試用中': 1, '排隊中': 2, '已落地': 3, '未試': 4, '暫緩': 5, '放棄': 6 };
+      const so = { '通過': 1, '待複檢': 2, '有風險': 3 };
       return l.sort((a, b) => {
-        if (state.sort === 'score_desc') return (b.score - a.score) || ((b.stars || -1) - (a.stars || -1));
-        if (state.sort === 'stars_desc') return (b.stars || -1) - (a.stars || -1);
-        if (state.sort === 'status_priority') return (po[a.trialStatus] || 9) - (po[b.trialStatus] || 9) || (b.score - a.score);
+        if (state.sort === 'newest') return compareNewest(a, b);
+        if (state.sort === 'oldest') return compareNewest(b, a);
+        if (state.sort === 'score_desc') return (b.score - a.score) || ((b.stars || -1) - (a.stars || -1)) || compareNewest(a, b);
+        if (state.sort === 'stars_desc') return ((b.stars ?? -1) - (a.stars ?? -1)) || (b.score - a.score);
+        if (state.sort === 'status_priority') return (po[a.trialStatus] || 9) - (po[b.trialStatus] || 9) || (b.score - a.score) || compareNewest(a, b);
+        if (state.sort === 'safety_first') return (so[a.safety] || 9) - (so[b.safety] || 9) || (b.score - a.score) || compareNewest(a, b);
+        if (state.sort === 'name_asc') return a.name.localeCompare(b.name, 'zh-Hant');
+        const na = parseIdNum(a.id), nb = parseIdNum(b.id);
+        if (na !== nb) return na - nb;
         return a.id.localeCompare(b.id);
       });
     }
 
     function cntFilters() {
-      return [state.category, state.openFilter, state.safetyFilter, state.priceFilter, state.trialFilter].filter(v => v !== '全部').length;
+      return [
+        state.category,
+        state.openFilter,
+        state.safetyFilter,
+        state.priceFilter,
+        state.trialFilter,
+        state.dateRangeFilter,
+        state.minScoreFilter,
+        state.platformFilter,
+        state.projectFilter,
+        state.pinnedOnly
+      ].filter(v => v !== '全部').length;
     }
 
     function renderOverview() {
@@ -1018,6 +1150,11 @@
       state.safetyFilter = '全部';
       state.priceFilter = '全部';
       state.trialFilter = '全部';
+      state.dateRangeFilter = '全部';
+      state.minScoreFilter = '全部';
+      state.platformFilter = '全部';
+      state.projectFilter = '全部';
+      state.pinnedOnly = '全部';
       const si = document.getElementById('searchInput');
       if (si) si.value = '';
       const sc = document.getElementById('searchClearBtn');
@@ -1048,7 +1185,7 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1">
-                <span class="text-[10px] font-bold tabular-nums text-slate-400 mr-0.5">${esc(i.id)}</span>
+                <span class="text-[10px] font-bold tabular-nums text-slate-400 mr-0.5">${esc(i.id)}${i.date ? ' · ' + esc(i.date) : ''}</span>
                 ${oBadge(i.openType)}${sBadge(i.safety)}
                 ${pin ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-slate-900 text-white">已釘選</span>' : ''}
               </div>
@@ -1351,10 +1488,24 @@
       });
     }
     function renderFilterSheetControls() {
-      renderFilterGroup('filterOpenGroup', ['全部', ...Array.from(new Set(state.items.map(i => i.openType)))], 'openFilter');
-      renderFilterGroup('filterSafetyGroup', ['全部', '通過', '待複檢', '有風險'], 'safetyFilter');
-      renderFilterGroup('filterPriceGroup', ['全部', ...Array.from(new Set(state.items.map(i => i.pricing)))], 'priceFilter');
+      renderFilterGroup('filterDateGroup', ['全部', '今日', '近 7 日', '近 30 日'], 'dateRangeFilter');
+      renderFilterGroup('filterScoreGroup', ['全部', '5 分滿分', '4 分以上', '3 分以上'], 'minScoreFilter');
       renderFilterGroup('filterTrialGroup', ['全部', ...TRIAL_OPTIONS], 'trialFilter');
+      renderFilterGroup('filterSafetyGroup', ['全部', '通過', '待複檢', '有風險'], 'safetyFilter');
+      renderFilterGroup('filterPlatformGroup', ['全部', 'macOS', 'Windows', 'Linux', 'Docker', '網頁/瀏覽器', 'iOS/Android'], 'platformFilter');
+      renderFilterGroup('filterOpenGroup', ['全部', ...Array.from(new Set(state.items.map(i => i.openType)))], 'openFilter');
+      renderFilterGroup('filterPriceGroup', ['全部', ...Array.from(new Set(state.items.map(i => i.pricing)))], 'priceFilter');
+
+      const projOpts = getProjectFilterOptions();
+      const projSec = document.getElementById('filterProjectSection');
+      if (projOpts.length) {
+        projSec.classList.remove('hidden');
+        renderFilterGroup('filterProjectGroup', ['全部', ...projOpts], 'projectFilter');
+      } else {
+        projSec.classList.add('hidden');
+      }
+
+      renderFilterGroup('filterPinnedGroup', ['全部', '只看已釘選'], 'pinnedOnly');
       document.getElementById('filterApplyBtn').textContent = `套用篩選（${getFiltered().length} 項）`;
     }
     function openFilterSheet() {
@@ -1402,7 +1553,11 @@
       document.getElementById('searchClearBtn').classList.add('hidden');
       renderCards();
     };
-    document.getElementById('sortSelect').onchange = e => { state.sort = e.target.value; renderCards(); };
+    document.getElementById('sortSelect').onchange = e => {
+      state.sort = e.target.value;
+      saveLocalPrefs();
+      renderCards();
+    };
 
     const obs = new IntersectionObserver(es => {
       const show = auth.unlocked && state.tab === 'cards' && !es[0].isIntersecting;
