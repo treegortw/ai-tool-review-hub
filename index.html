@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AI 審查總庫" />
+  <meta name="theme-color" content="#F4F7FB" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>AI 工具審查總庫</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-outer: #E8EEF5;
+      --bg-canvas: #F4F7FB;
+      --border: #E2E8F0;
+      --text-main: #0F172A;
+      --text-sub: #475569;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 10% 2%, rgba(2, 132, 199, 0.08), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(5, 150, 105, 0.06), transparent 34%),
+        linear-gradient(rgba(15, 23, 42, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+      padding-bottom: 168px;
+    }
+    @media (min-width: 460px) {
+      body { padding: 16px 0; align-items: flex-start; }
+      .app-shell {
+        min-height: calc(100vh - 32px);
+        border-radius: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        overflow: hidden;
+      }
+      .fixed-bar {
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 430px;
+      }
+      .bottom-nav-wrap {
+        border-bottom-left-radius: 30px;
+        border-bottom-right-radius: 30px;
+      }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular-nums { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+    .bento-card {
+      position: relative;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.045);
+      transition: box-shadow 0.18s ease, transform 0.12s ease;
+    }
+    .bento-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 4px;
+      background: var(--card-accent, #0284C7);
+      pointer-events: none;
+    }
+    body.accent-left .bento-card::before {
+      top: 0; bottom: 0; left: 0; right: auto; width: 4px; height: auto;
+    }
+    .bento-card.is-pinned {
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10);
+    }
+    .accent-sky { --card-accent: #0284C7; }
+    .accent-emerald { --card-accent: #059669; }
+    .accent-amber { --card-accent: #D97706; }
+    .accent-rose { --card-accent: #E11D48; }
+    .accent-slate { --card-accent: #475569; }
+
+    .bottom-nav-wrap {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: #FFFFFF;
+      border-top: 1px solid #E2E8F0;
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .focus-dock-wrap {
+      position: fixed;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      left: 0;
+      right: 0;
+      z-index: 45;
+      padding: 0 12px;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .focus-dock-wrap.is-hidden {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    .focus-dock-inner {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 18px;
+      padding: 8px 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fab-wrap {
+      position: fixed;
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+      left: 0;
+      right: 0;
+      z-index: 44;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, bottom 0.2s ease;
+    }
+    .fab-wrap.with-dock { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
+    .fab-wrap.is-hidden { opacity: 0; transform: translateY(14px); }
+    .fab-btn {
+      pointer-events: auto;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 999px;
+      padding: 0 16px;
+      height: 38px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0F172A;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 85vh;
+      background: #FFFFFF;
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      box-shadow: 0 -16px 44px rgba(15, 23, 42, 0.24);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(40px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .is-spinning { animation: spin 0.9s linear infinite; }
+
+    .toast-pill {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translate(-50%, -18px);
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast-pill.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    svg.ico { display: inline-block; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <!-- Auth Gate (shown before valid API_TOKEN is verified; zero private data embedded in static HTML) -->
+  <div id="authGate" class="w-full max-w-[430px] min-h-screen flex flex-col justify-center px-5 py-8" style="background-color: var(--bg-canvas); background-image: radial-gradient(circle at 12% 8%, rgba(2, 132, 199, 0.10), transparent 40%), radial-gradient(circle at 88% 12%, rgba(5, 150, 105, 0.08), transparent 36%);">
+    <div class="bento-card accent-sky p-6 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-md">
+          <svg class="ico w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        </div>
+        <div>
+          <h1 class="text-[18px] font-bold text-slate-900 leading-tight">AI 工具審查總庫</h1>
+          <p class="text-[12px] text-slate-500 mt-0.5">私人 Mobile Bento Dashboard · PWA</p>
+        </div>
+      </div>
+
+      <p class="text-[12.5px] text-slate-600 leading-relaxed">
+        本頁為純靜態 PWA 外殼，不含任何試算表資料。請輸入存取碼（<code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">API_TOKEN</code>）解鎖並即時同步資料；成功後會記住喺此裝置，毋須重複輸入。
+      </p>
+
+      <form id="unlockForm" class="space-y-3.5" onsubmit="handleUnlock(event)">
+        <div>
+          <label for="tokenInput" class="block text-[11.5px] font-bold text-slate-700 mb-1.5">存取碼（API_TOKEN）</label>
+          <div class="relative">
+            <input id="tokenInput" type="password" autocomplete="current-password" placeholder="貼上 API_TOKEN…" required
+              class="w-full h-11 pl-3.5 pr-16 rounded-xl bg-slate-50 border border-slate-200 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-sky-500" />
+            <button type="button" id="toggleTokenVisBtn" onclick="toggleTokenVisibility()"
+              class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
+              顯示
+            </button>
+          </div>
+        </div>
+
+        <details class="text-[11.5px] text-slate-500">
+          <summary class="cursor-pointer font-semibold text-slate-600 select-none">進階：自訂 API 端點（選填）</summary>
+          <div class="mt-2">
+            <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-[11.5px] text-slate-700 focus:outline-none focus:bg-white focus:border-sky-500" />
+          </div>
+        </details>
+
+        <div id="authErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-[12px] text-rose-700 leading-relaxed"></div>
+
+        <button type="submit" id="unlockSubmitBtn"
+          class="w-full h-11 rounded-xl bg-slate-900 text-white text-[13.5px] font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] disabled:opacity-60">
+          <svg id="unlockSpinner" class="hidden ico w-4 h-4 is-spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          <span id="unlockSubmitLabel">驗證並進入總庫</span>
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
+        🔒 採用純 POST HTTPS Body 傳送存取碼，不會出現在瀏覽器網址或歷史記錄中。如為 iPhone 加入主畫面使用，請由主畫面圖示打開後輸入一次即可。
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-boot loading overlay (when saved token exists) -->
+  <div id="bootLoading" class="hidden fixed inset-0 z-[950] flex items-center justify-center bg-[#F4F7FB]/95 backdrop-blur-sm">
+    <div class="bento-card accent-sky px-6 py-5 flex items-center gap-3">
+      <svg class="ico w-5 h-5 text-sky-600 is-spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+      <div>
+        <div class="text-[13.5px] font-bold text-slate-900">正在同步 Google Sheet…</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">驗證存取碼並載入最新審查總庫</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Shell -->
+  <div class="app-shell hidden" id="appShell">
+    <header class="sticky top-0 z-30 px-4 pb-2.5 bg-[#F4F7FB]/95 backdrop-blur-md border-b border-slate-200/90" style="padding-top: calc(12px + env(safe-area-inset-top, 0px));">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <svg class="ico w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-[15px] font-bold tracking-tight text-slate-900 truncate leading-tight">AI 工具審查總庫</h1>
+            <p class="text-[10.5px] text-slate-500 truncate mt-0.5" id="syncSubtitle">即時同步 Google Sheets</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="refreshBtn" onclick="syncFromSheet(true)" title="重新同步 Google Sheet" class="h-8 px-2.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 shadow-sm active:scale-95">
+            <svg id="refreshIcon" class="ico w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span>同步</span>
+          </button>
+          <button type="button" id="accentToggleBtn" class="h-8 px-2 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 shadow-sm active:scale-95">
+            <span id="accentToggleLabel">頂條</span>
+          </button>
+          <a id="headerSheetLink" href="#" target="_blank" rel="noopener"
+            class="hidden h-8 px-2.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold items-center gap-1 shadow-sm active:scale-95">
+            <svg class="ico w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+            <span>總表</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="px-3.5 pt-3.5 space-y-3.5">
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="space-y-3.5">
+        <div class="bento-card accent-sky p-4">
+          <div class="flex items-center justify-between gap-2">
+            <span id="liveModeBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Google Sheet 實時連線 · PWA
+            </span>
+            <span class="text-[10.5px] text-slate-400 tabular-nums" id="lastSyncTime"></span>
+          </div>
+          <h2 class="text-[17px] font-bold text-slate-900 mt-2.5 leading-snug"><span id="heroTotalCount">0</span> 個 AI 與 GitHub 項目<br/>一站式速覽、篩選與排名</h2>
+          <p class="text-[12px] text-slate-600 mt-1.5 leading-relaxed">即時讀取試算表 22 欄資料，涵蓋安全初檢、授權風險與個人項目落地建議；詳情頁改狀態會直接寫返入 Sheet。</p>
+          <div class="grid grid-cols-2 gap-2 mt-3.5">
+            <button type="button" onclick="switchTab('cards')" class="h-10 rounded-xl bg-slate-900 text-white text-[12.5px] font-semibold flex items-center justify-center gap-1.5 active:scale-95">
+              <svg class="ico w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              瀏覽項目庫
+            </button>
+            <button type="button" onclick="switchTab('rank'); switchSubTab('rankings');" class="h-10 rounded-xl bg-white border border-slate-200 text-slate-800 text-[12.5px] font-semibold flex items-center justify-center gap-1.5 active:scale-95">
+              <svg class="ico w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              睇排行榜
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" class="bento-card accent-sky p-3.5 text-left active:scale-[0.98]" onclick="quickFilterJump('all')">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500"><span>總收錄數</span><svg class="ico w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg></div>
+            <div class="text-[26px] font-bold text-slate-900 tabular-nums mt-1 leading-none" id="kpiTotal">0</div>
+            <div class="text-[11px] text-slate-500 mt-1.5" id="kpiOpenClosed">開源 0 · 閉源 0</div>
+          </button>
+          <button type="button" class="bento-card accent-emerald p-3.5 text-left active:scale-[0.98]" onclick="quickFilterJump('pass')">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500"><span>安全初檢通過</span><svg class="ico w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <div class="text-[26px] font-bold text-emerald-700 tabular-nums mt-1 leading-none" id="kpiPass">0</div>
+            <div class="text-[11px] text-slate-500 mt-1.5" id="kpiPending">待複檢 0 · 黑名單 0</div>
+          </button>
+          <button type="button" class="bento-card accent-amber p-3.5 text-left active:scale-[0.98]" onclick="switchTab('rank'); switchSubTab('rankings');">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500"><span>平均實用指數</span><svg class="ico w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+            <div class="text-[26px] font-bold text-slate-900 tabular-nums mt-1 leading-none" id="kpiAvgScore">0.00</div>
+            <div class="text-[11px] text-slate-500 mt-1.5" id="kpiTopCount">滿分推薦 0 項</div>
+          </button>
+          <button type="button" class="bento-card accent-rose p-3.5 text-left active:scale-[0.98]" onclick="quickFilterJump('queued')">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500"><span>最高 GitHub Stars</span><svg class="ico w-3.5 h-3.5 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+            <div class="text-[24px] font-bold text-slate-900 tabular-nums mt-1 leading-none" id="kpiMaxStars">0</div>
+            <div class="text-[11px] text-slate-500 mt-1.5 truncate" id="kpiMaxStarsSub">—</div>
+          </button>
+        </div>
+
+        <div class="bento-card accent-slate p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-[13px] font-bold text-slate-900">試用進度分佈</h3>
+            <span class="text-[10.5px] text-slate-400">詳情頁更新即寫入 Sheet</span>
+          </div>
+          <div id="overviewProgressBars" class="space-y-2.5"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-[13px] font-bold text-slate-900">優先試用精選</h3>
+            <button type="button" onclick="switchTab('cards')" class="text-[11.5px] font-semibold text-sky-600">睇全部 →</button>
+          </div>
+          <div id="overviewTopPicks" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INFO CARDS -->
+      <section id="tab-cards" class="hidden space-y-3">
+        <div id="cardsTopFilterBar" class="space-y-2.5">
+          <div class="relative">
+            <svg class="ico w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchInput" type="text" placeholder="搜尋項目名、分類、替代對象、個人場景…"
+              class="w-full h-10 pl-9 pr-9 rounded-2xl bg-white border border-slate-200 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-400 shadow-sm" />
+            <button type="button" id="searchClearBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+              <svg class="ico w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="categoryPills"></div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-medium text-slate-500 shrink-0">排序</span>
+              <select id="sortSelect" class="h-8 pl-2.5 pr-6 rounded-xl bg-white border border-slate-200 text-[11.5px] font-semibold text-slate-700 focus:outline-none shadow-sm">
+                <option value="score_desc">實用指數 ↓</option>
+                <option value="stars_desc">GitHub Stars ↓</option>
+                <option value="id_asc">編號順序 (A→Z)</option>
+                <option value="status_priority">試用優先度</option>
+              </select>
+            </div>
+            <button type="button" onclick="openFilterSheet()" class="h-8 px-3 rounded-xl bg-white border border-slate-200 text-[11.5px] font-semibold text-slate-700 flex items-center gap-1.5 shadow-sm active:scale-95">
+              <svg class="ico w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+              <span>進階篩選</span>
+              <span id="activeFilterBadge" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-sky-600 text-white text-[10px] items-center justify-center tabular-nums">0</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] text-slate-500" id="cardsCountLabel">顯示 0 / 0 個項目</span>
+            <button type="button" id="resetFiltersBtn" onclick="resetAllFilters()" class="hidden text-[11px] font-semibold text-sky-600">重設全部條件</button>
+          </div>
+        </div>
+        <div id="cardsList" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 3: RANKINGS, CHARTS & COMPARE -->
+      <section id="tab-rank" class="hidden space-y-3.5">
+        <div class="p-1 bg-slate-200/80 rounded-2xl grid grid-cols-3 gap-1">
+          <button type="button" id="subtab-btn-rankings" onclick="switchSubTab('rankings')" class="h-8 rounded-xl text-[12px] font-semibold bg-white text-slate-900 shadow-sm">排行榜</button>
+          <button type="button" id="subtab-btn-charts" onclick="switchSubTab('charts')" class="h-8 rounded-xl text-[12px] font-semibold text-slate-600">統計圖表</button>
+          <button type="button" id="subtab-btn-compare" onclick="switchSubTab('compare')" class="h-8 rounded-xl text-[12px] font-semibold text-slate-600">焦點對比</button>
+        </div>
+
+        <div id="subtab-rankings" class="space-y-3">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="setRankingMode('utility')" id="rankMode-utility" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-slate-900 text-white shrink-0">實用指數榜</button>
+            <button type="button" onclick="setRankingMode('stars')" id="rankMode-stars" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0">GitHub Stars 榜</button>
+            <button type="button" onclick="setRankingMode('action')" id="rankMode-action" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0">最值得即試</button>
+          </div>
+          <div id="rankingsList" class="space-y-2.5"></div>
+        </div>
+
+        <div id="subtab-charts" class="hidden space-y-3">
+          <div class="bento-card accent-sky p-3.5">
+            <h3 class="text-[13px] font-bold text-slate-900">GitHub Stars 人氣排名</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 mb-3">純開源項目（閉源項目不計入 Stars）</p>
+            <div id="svgChartStars" class="space-y-2.5"></div>
+          </div>
+
+          <div class="bento-card accent-amber p-3.5">
+            <h3 class="text-[13px] font-bold text-slate-900">實用指數評分 (1–5)</h3>
+            <div id="svgChartUtility" class="space-y-2.5 mt-3"></div>
+          </div>
+
+          <div class="bento-card accent-emerald p-3.5">
+            <h3 class="text-[13px] font-bold text-slate-900 mb-3">安全初檢比例</h3>
+            <div id="svgChartSafety" class="flex items-center gap-5"></div>
+          </div>
+
+          <div class="bento-card accent-slate p-3.5">
+            <h3 class="text-[13px] font-bold text-slate-900 mb-3">試用進度統計</h3>
+            <div id="svgChartTrial" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div id="subtab-compare" class="hidden space-y-3">
+          <div class="bento-card accent-slate p-3.5">
+            <h3 class="text-[13px] font-bold text-slate-900 mb-2">快捷對比組合</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyTopScorePreset()" class="px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">高分 Top 3</button>
+              <button type="button" onclick="applyTopStarsPreset()" class="px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">人氣 Stars Top 3</button>
+              <button type="button" onclick="applyPriorityPreset()" class="px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">優先試用 Top 3</button>
+            </div>
+          </div>
+          <div id="compareEmptyState" class="hidden bento-card accent-slate p-6 text-center">
+            <p class="text-[13px] font-semibold text-slate-700">未有釘選任何項目</p>
+            <p class="text-[11.5px] text-slate-500 mt-1">去「項目庫」撳「釘選對比」或者揀上面組合即可開始。</p>
+          </div>
+          <div id="compareContent" class="space-y-3">
+            <div class="bento-card accent-sky p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-[12.5px] font-bold text-slate-900">基準錨點（點選切換）</h3>
+                <button type="button" onclick="clearPins()" class="text-[11px] font-semibold text-rose-600">清空釘選</button>
+              </div>
+              <div id="compareAnchorCards" class="grid grid-cols-2 gap-2"></div>
+            </div>
+            <div class="bento-card accent-emerald p-3.5">
+              <h3 class="text-[12.5px] font-bold text-slate-900 mb-2.5">實用度對比</h3>
+              <div id="svgChartCompare" class="space-y-2.5"></div>
+            </div>
+            <div class="bento-card accent-slate overflow-x-auto">
+              <table class="w-full text-[11.5px] border-collapse min-w-[340px]" id="compareTable"></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SAFETY, SCHEMA & SESSION -->
+      <section id="tab-safety" class="hidden space-y-3.5">
+        <div class="bento-card accent-rose p-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[14px] font-bold text-slate-900 flex items-center gap-1.5">
+              <svg class="ico w-4 h-4 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              <span>避坑黑名單 (<span id="blacklistCountLabel">0</span> 項)</span>
+            </h3>
+            <span id="blacklistStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">乾淨</span>
+          </div>
+          <p class="text-[12px] text-slate-600 mt-1.5 leading-relaxed">確認有毒、惡意混淆腳本或詐騙性質項目會寫入「避坑黑名單」分頁，唔會混入主庫。</p>
+          <div id="blacklistItemsList" class="mt-2.5 space-y-2"></div>
+        </div>
+        <div class="bento-card accent-amber p-3.5 space-y-2.5">
+          <h3 class="text-[13px] font-bold text-slate-900">現有項目安全與授權提醒</h3>
+          <div id="safetyNotesList" class="space-y-2"></div>
+        </div>
+        <div class="bento-card accent-slate p-3.5">
+          <h3 class="text-[13px] font-bold text-slate-900 mb-1.5">總庫 22 欄 × 3 分頁結構</h3>
+          <p class="text-[11.5px] text-slate-600 leading-relaxed">Tab 1：項目審查總表（22 欄）· Tab 2：統計總覽（全公式）· Tab 3：避坑黑名單（7 欄）。</p>
+          <div class="flex gap-2 mt-3">
+            <a id="driveFolderLink" href="#" target="_blank" rel="noopener"
+              class="hidden flex-1 h-9 rounded-xl bg-white border border-slate-200 text-slate-800 text-[12px] font-semibold items-center justify-center gap-1.5">
+              <svg class="ico w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+              Drive 資料夾
+            </a>
+            <button type="button" onclick="exportCSV()" class="flex-1 h-9 rounded-xl bg-slate-900 text-white text-[12px] font-semibold flex items-center justify-center gap-1.5">
+              <svg class="ico w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              下載 CSV
+            </button>
+          </div>
+        </div>
+        <div class="bento-card accent-sky p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[13px] font-bold text-slate-900">裝置存取設定（方案 B PWA）</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">純 POST HTTPS 驗證 · 本機僅保存存取碼與釘選偏好</p>
+            </div>
+            <button type="button" onclick="lockApp()" class="h-8 px-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11.5px] font-semibold shrink-0 active:scale-95">
+              登出鎖定
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Quick-Filter FAB -->
+  <div id="fabWrap" class="fab-wrap fixed-bar is-hidden">
+    <button type="button" onclick="openFilterSheet()" class="fab-btn">
+      <svg class="ico w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/></svg>
+      <span>快速篩選</span>
+      <span id="fabFilterCount" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-sky-600 text-white text-[10px] items-center justify-center tabular-nums">0</span>
+    </button>
+  </div>
+
+  <!-- Floating Focus Dock -->
+  <div id="focusDockWrap" class="focus-dock-wrap fixed-bar is-hidden">
+    <div class="focus-dock-inner">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0" id="focusDockPills"></div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="clearPins()" title="清空釘選" class="w-7 h-7 rounded-full bg-white/15 text-white flex items-center justify-center active:scale-95">
+          <svg class="ico w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+        <button type="button" onclick="switchTab('rank'); switchSubTab('compare');" class="h-8 px-3 rounded-full bg-sky-500 text-white text-[11.5px] font-bold flex items-center gap-1 active:scale-95">
+          <span>對比</span><span id="focusDockCount" class="tabular-nums">0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav id="bottomNav" class="bottom-nav-wrap fixed-bar hidden">
+    <div class="grid grid-cols-4 h-16 px-2 items-center">
+      <button type="button" onclick="switchTab('overview')" data-tab="overview" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-900">
+        <svg class="ico w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+        <span class="text-[10.5px] font-semibold">總覽</span>
+      </button>
+      <button type="button" onclick="switchTab('cards')" data-tab="cards" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+        <svg class="ico w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span class="text-[10.5px] font-semibold">項目庫</span>
+      </button>
+      <button type="button" onclick="switchTab('rank')" data-tab="rank" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+        <svg class="ico w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
+        <span class="text-[10.5px] font-semibold">排名分析</span>
+      </button>
+      <button type="button" onclick="switchTab('safety')" data-tab="safety" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
+        <svg class="ico w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+        <span class="text-[10.5px] font-semibold">避坑結構</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="modal-overlay" onclick="if(event.target===this) closeDetail();">
+    <div class="modal-sheet">
+      <div class="pt-2.5 pb-2.5 px-4 flex flex-col items-center border-b border-slate-100 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300 mb-2"></div>
+        <div class="w-full flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1" id="detailBadges"></div>
+            <h3 class="text-[16px] font-bold text-slate-900 mt-1 leading-snug" id="detailTitle"></h3>
+          </div>
+          <button type="button" onclick="closeDetail()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <svg class="ico w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-y-auto px-4 py-3.5 space-y-3 flex-1" id="detailBody"></div>
+      <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex items-center gap-2 shrink-0" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));" id="detailFooter"></div>
+    </div>
+  </div>
+
+  <!-- Filter Modal -->
+  <div id="filterModal" class="modal-overlay" onclick="if(event.target===this) closeFilter();">
+    <div class="modal-sheet">
+      <div class="pt-2.5 pb-2.5 px-4 flex flex-col items-center border-b border-slate-100 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300 mb-2"></div>
+        <div class="w-full flex items-center justify-between">
+          <h3 class="text-[15px] font-bold text-slate-900">進階篩選</h3>
+          <button type="button" onclick="closeFilter()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
+            <svg class="ico w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-y-auto px-4 py-3.5 space-y-4 flex-1">
+        <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">開源性質</div>
+          <div class="flex flex-wrap gap-2" id="filterOpenGroup"></div>
+        </div>
+        <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">安全初檢</div>
+          <div class="flex flex-wrap gap-2" id="filterSafetyGroup"></div>
+        </div>
+        <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">收費模式</div>
+          <div class="flex flex-wrap gap-2" id="filterPriceGroup"></div>
+        </div>
+        <div>
+          <div class="text-[11.5px] font-bold text-slate-700 mb-2">試用狀態</div>
+          <div class="flex flex-wrap gap-2" id="filterTrialGroup"></div>
+        </div>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex gap-2 shrink-0" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));">
+        <button type="button" onclick="resetAllFilters(); renderFilterSheetControls();" class="h-10 px-4 rounded-xl bg-white border border-slate-200 text-slate-700 text-[12.5px] font-semibold">重設</button>
+        <button type="button" onclick="closeFilter()" class="flex-1 h-10 rounded-xl bg-slate-900 text-white text-[12.5px] font-semibold" id="filterApplyBtn">套用篩選</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastPill" class="toast-pill px-4 py-2 rounded-full bg-slate-900 text-white text-[12px] font-semibold shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyxgfPDclqAQi0nB3c_K8Xa8MNy2DnBy6N3hgJTkUkABIp3EwCJnupkKyTTmfUCbkVT/exec';
+    const TRIAL_OPTIONS = ['未試', '排隊中', '試用中', '已落地', '暫緩', '放棄'];
+    const STORAGE_KEY = 'ai_review_pwa_v1';
+
+    let auth = {
+      token: '',
+      apiUrl: DEFAULT_API_URL,
+      unlocked: false
+    };
+
+    let state = {
+      items: [],
+      blacklist: [],
+      meta: {
+        sheetUrl: '',
+        folderUrl: '',
+        updatedAt: ''
+      },
+      tab: 'overview',
+      subTab: 'rankings',
+      rankingMode: 'utility',
+      search: '',
+      category: '全部',
+      openFilter: '全部',
+      safetyFilter: '全部',
+      priceFilter: '全部',
+      trialFilter: '全部',
+      sort: 'score_desc',
+      pinned: [],
+      anchorId: '',
+      accentLeft: false
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function callApi(payload) {
+      const targetUrl = (auth.apiUrl || DEFAULT_API_URL).trim();
+      const res = await fetch(targetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('伺服器未回傳 JSON（請確認已喺 Apps Script 編輯器執行一次 setupApiAndAuthorize 完成授權）');
+      }
+      return data;
+    }
+
+    function showAuthGate(errMsg) {
+      auth.unlocked = false;
+      document.getElementById('bootLoading').classList.add('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('bottomNav').classList.add('hidden');
+      document.getElementById('focusDockWrap').classList.add('is-hidden');
+      document.getElementById('fabWrap').classList.add('is-hidden');
+      document.getElementById('authGate').classList.remove('hidden');
+      document.getElementById('apiUrlInput').value = auth.apiUrl || DEFAULT_API_URL;
+      const errBox = document.getElementById('authErrorBox');
+      if (errMsg) {
+        errBox.textContent = errMsg;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+    }
+
+    function showDashboard() {
+      auth.unlocked = true;
+      document.getElementById('bootLoading').classList.add('hidden');
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.remove('hidden');
+    }
+
+    function toggleTokenVisibility() {
+      const inp = document.getElementById('tokenInput');
+      const btn = document.getElementById('toggleTokenVisBtn');
+      const isPwd = inp.type === 'password';
+      inp.type = isPwd ? 'text' : 'password';
+      btn.textContent = isPwd ? '隱藏' : '顯示';
+    }
+
+    async function handleUnlock(e) {
+      e.preventDefault();
+      const tokenVal = document.getElementById('tokenInput').value.trim();
+      const customUrl = document.getElementById('apiUrlInput').value.trim();
+      const errBox = document.getElementById('authErrorBox');
+      const submitBtn = document.getElementById('unlockSubmitBtn');
+      const spinner = document.getElementById('unlockSpinner');
+      const label = document.getElementById('unlockSubmitLabel');
+
+      if (!tokenVal) {
+        errBox.textContent = '請輸入 API_TOKEN。';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      submitBtn.disabled = true;
+      spinner.classList.remove('hidden');
+      label.textContent = '正在驗證存取碼…';
+
+      auth.token = tokenVal;
+      auth.apiUrl = customUrl || DEFAULT_API_URL;
+
+      try {
+        const res = await callApi({ action: 'getData', token: auth.token });
+        if (res && res.ok && Array.isArray(res.items)) {
+          saveLocalPrefs();
+          applyServerPayload(res);
+          showDashboard();
+          renderAll();
+          showToast(`驗證成功 · 已同步 ${state.items.length} 個項目`);
+        } else {
+          auth.token = '';
+          errBox.textContent = (res && res.error) ? res.error : '驗證失敗，請檢查 API_TOKEN。';
+          errBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        auth.token = '';
+        errBox.textContent = err && err.message ? err.message : '連線失敗，請檢查網路後重試。';
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        spinner.classList.add('hidden');
+        label.textContent = '驗證並進入總庫';
+      }
+    }
+
+    function lockApp() {
+      auth.token = '';
+      auth.unlocked = false;
+      state.items = [];
+      state.blacklist = [];
+      state.meta = { sheetUrl: '', folderUrl: '', updatedAt: '' };
+      saveLocalPrefs();
+      document.getElementById('tokenInput').value = '';
+      showAuthGate('');
+      showToast('已登出並清除此裝置存取碼');
+    }
+
+    function applyServerPayload(payload) {
+      if (!payload || !payload.ok || !Array.isArray(payload.items)) return false;
+      state.items = payload.items;
+      state.blacklist = Array.isArray(payload.blacklist) ? payload.blacklist : [];
+      if (payload.meta) {
+        state.meta = Object.assign(state.meta, payload.meta);
+        const sheetLink = document.getElementById('headerSheetLink');
+        if (payload.meta.sheetUrl) {
+          sheetLink.href = payload.meta.sheetUrl;
+          sheetLink.classList.remove('hidden');
+          sheetLink.classList.add('flex');
+        }
+        const folderLink = document.getElementById('driveFolderLink');
+        if (payload.meta.folderUrl) {
+          folderLink.href = payload.meta.folderUrl;
+          folderLink.classList.remove('hidden');
+          folderLink.classList.add('flex');
+        }
+        if (payload.meta.updatedAt) {
+          document.getElementById('syncSubtitle').textContent = `22 欄 × 3 分頁 · 同步 ${payload.meta.updatedAt}`;
+          document.getElementById('lastSyncTime').textContent = payload.meta.updatedAt;
+        }
+      }
+      if (!state.pinned.length && state.items.length >= 2) {
+        const top = [...state.items].sort((a, b) => b.score - a.score || (b.stars || 0) - (a.stars || 0)).slice(0, 2).map(i => i.id);
+        state.pinned = top;
+        state.anchorId = top[0] || '';
+      } else {
+        state.pinned = state.pinned.filter(id => state.items.some(i => i.id === id));
+        if (!state.pinned.includes(state.anchorId)) state.anchorId = state.pinned[0] || '';
+      }
+      return true;
+    }
+
+    async function syncFromSheet(manual) {
+      if (!auth.token) {
+        showAuthGate('請先輸入存取碼');
+        return;
+      }
+      const ico = document.getElementById('refreshIcon');
+      if (ico) ico.classList.add('is-spinning');
+      try {
+        const res = await callApi({ action: 'getData', token: auth.token });
+        if (res && res.ok && applyServerPayload(res)) {
+          showDashboard();
+          renderAll();
+          if (manual) showToast(`已同步 ${state.items.length} 個項目`);
+        } else if (res && res.code === 'UNAUTHORIZED') {
+          auth.token = '';
+          saveLocalPrefs();
+          showAuthGate('存取碼已失效或已更換，請重新輸入。');
+        } else {
+          if (!auth.unlocked) showAuthGate((res && res.error) || '同步失敗');
+          else showToast('同步失敗：' + ((res && res.error) || '資料格式異常'));
+        }
+      } catch (err) {
+        const msg = err && err.message ? err.message : '網路連線失敗';
+        if (!auth.unlocked) showAuthGate(msg);
+        else showToast('同步失敗：' + msg);
+      } finally {
+        if (ico) ico.classList.remove('is-spinning');
+      }
+    }
+
+    function loadLocalPrefs() {
+      try {
+        const r = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (typeof r.token === 'string') auth.token = r.token;
+        if (typeof r.apiUrl === 'string' && r.apiUrl.trim()) auth.apiUrl = r.apiUrl.trim();
+        if (Array.isArray(r.pinned)) state.pinned = r.pinned.slice(0, 4);
+        if (r.accentLeft) { state.accentLeft = true; document.body.classList.add('accent-left'); }
+      } catch (e) {}
+    }
+
+    function saveLocalPrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          token: auth.token,
+          apiUrl: auth.apiUrl,
+          pinned: state.pinned,
+          accentLeft: state.accentLeft
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(m) {
+      const e = document.getElementById('toastPill');
+      e.textContent = m;
+      e.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => e.classList.remove('show'), 2200);
+    }
+    function copyText(t, l) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(() => showToast('已複製' + (l || '連結'))).catch(() => fbCopy(t, l));
+      } else fbCopy(t, l);
+    }
+    function fbCopy(t, l) {
+      const a = document.createElement('textarea');
+      a.value = t;
+      a.style.position = 'fixed';
+      a.style.opacity = '0';
+      document.body.appendChild(a);
+      a.select();
+      try { document.execCommand('copy'); showToast('已複製' + (l || '連結')); } catch (e) {}
+      document.body.removeChild(a);
+    }
+    function fmtStars(n) {
+      if (n == null) return '閉源';
+      return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
+    }
+    function accentCls(i) {
+      return i.safety === '有風險' ? 'accent-rose' : i.safety === '待複檢' ? 'accent-amber' : i.score >= 5 ? 'accent-emerald' : i.openType.includes('閉源') ? 'accent-slate' : 'accent-sky';
+    }
+    function sBadge(s) {
+      if (s === '通過') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 whitespace-nowrap">通過</span>';
+      if (s === '待複檢') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 whitespace-nowrap">待複檢</span>';
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 whitespace-nowrap">有風險</span>';
+    }
+    function tBadge(s) {
+      const m = { '已落地':'bg-emerald-600 text-white', '試用中':'bg-sky-600 text-white', '排隊中':'bg-indigo-50 text-indigo-700 border border-indigo-200', '未試':'bg-slate-100 text-slate-600 border border-slate-200', '暫緩':'bg-amber-50 text-amber-700 border border-amber-200', '放棄':'bg-rose-50 text-rose-700 border border-rose-200' };
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${m[s] || m['未試']}">${esc(s)}</span>`;
+    }
+    function oBadge(o) {
+      return o.includes('閉源')
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-white whitespace-nowrap">閉源 Beta</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200/80 whitespace-nowrap">開源</span>';
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      ['overview', 'cards', 'rank', 'safety'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('text-slate-900', active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      if (tab === 'overview') renderOverview();
+      if (tab === 'cards') renderCards();
+      if (tab === 'rank') renderRankTab();
+      if (tab === 'safety') renderSafetyTab();
+      updateFloatingControls();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchSubTab(sub) {
+      state.subTab = sub;
+      ['rankings', 'charts', 'compare'].forEach(s => {
+        document.getElementById('subtab-' + s).classList.toggle('hidden', s !== sub);
+        document.getElementById('subtab-btn-' + s).className = s === sub
+          ? 'h-8 rounded-xl text-[12px] font-semibold bg-white text-slate-900 shadow-sm'
+          : 'h-8 rounded-xl text-[12px] font-semibold text-slate-600';
+      });
+      renderRankTab();
+      updateFloatingControls();
+    }
+
+    function quickFilterJump(mode) {
+      resetAllFilters(true);
+      if (mode === 'pass') state.safetyFilter = '通過';
+      if (mode === 'queued') state.trialFilter = '排隊中';
+      switchTab('cards');
+    }
+
+    function getFiltered() {
+      const q = state.search.trim().toLowerCase();
+      const l = state.items.filter(i => {
+        if (state.category !== '全部' && i.categoryShort !== state.category) return false;
+        if (state.openFilter !== '全部' && i.openType !== state.openFilter) return false;
+        if (state.safetyFilter !== '全部' && i.safety !== state.safetyFilter) return false;
+        if (state.priceFilter !== '全部' && i.pricing !== state.priceFilter) return false;
+        if (state.trialFilter !== '全部' && i.trialStatus !== state.trialFilter) return false;
+        if (q && ![i.id, i.name, i.category, i.replaces, i.summary, i.myProjects, i.platform].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const po = { '試用中': 1, '排隊中': 2, '已落地': 3, '未試': 4, '暫緩': 5, '放棄': 6 };
+      return l.sort((a, b) => {
+        if (state.sort === 'score_desc') return (b.score - a.score) || ((b.stars || -1) - (a.stars || -1));
+        if (state.sort === 'stars_desc') return (b.stars || -1) - (a.stars || -1);
+        if (state.sort === 'status_priority') return (po[a.trialStatus] || 9) - (po[b.trialStatus] || 9) || (b.score - a.score);
+        return a.id.localeCompare(b.id);
+      });
+    }
+
+    function cntFilters() {
+      return [state.category, state.openFilter, state.safetyFilter, state.priceFilter, state.trialFilter].filter(v => v !== '全部').length;
+    }
+
+    function renderOverview() {
+      const n = state.items.length;
+      const o = state.items.filter(i => i.openType.includes('開源')).length;
+      const p = state.items.filter(i => i.safety === '通過').length;
+      const pe = state.items.filter(i => i.safety === '待複檢').length;
+      const bl = state.blacklist.length;
+      document.getElementById('heroTotalCount').textContent = n;
+      document.getElementById('kpiTotal').textContent = n;
+      document.getElementById('kpiOpenClosed').textContent = `開源 ${o} · 閉源 ${n - o}`;
+      document.getElementById('kpiPass').textContent = p;
+      document.getElementById('kpiPending').textContent = `待複檢 ${pe} · 黑名單 ${bl}`;
+      document.getElementById('kpiAvgScore').textContent = n ? (state.items.reduce((s, i) => s + i.score, 0) / n).toFixed(2) : '0.00';
+      document.getElementById('kpiTopCount').textContent = `滿分推薦 ${state.items.filter(i => i.score === 5).length} 項`;
+
+      const topStarItem = [...state.items].filter(i => i.stars != null).sort((a, b) => b.stars - a.stars)[0];
+      document.getElementById('kpiMaxStars').textContent = topStarItem ? fmtStars(topStarItem.stars) : '—';
+      document.getElementById('kpiMaxStarsSub').textContent = topStarItem ? `${topStarItem.name} 榜首` : '暫無開源項';
+
+      const bc = { '排隊中':'#6366F1', '未試':'#94A3B8', '試用中':'#0284C7', '已落地':'#059669', '暫緩':'#D97706', '放棄':'#E11D48' };
+      document.getElementById('overviewProgressBars').innerHTML = TRIAL_OPTIONS
+        .filter(st => state.items.some(i => i.trialStatus === st) || st === '試用中' || st === '已落地')
+        .map(st => {
+          const c = state.items.filter(i => i.trialStatus === st).length;
+          const pct = n ? Math.round(c / n * 100) : 0;
+          return `<div><div class="flex justify-between text-[11.5px] mb-1"><span class="font-semibold text-slate-700">${st}</span><span class="tabular-nums text-slate-500">${c} 項 (${pct}%)</span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${bc[st]}"></div></div></div>`;
+        }).join('');
+
+      document.getElementById('overviewTopPicks').innerHTML = [...state.items]
+        .sort((a, b) => b.score - a.score || (b.stars || 0) - (a.stars || 0))
+        .slice(0, 3)
+        .map(i => `<div onclick="openDetail('${esc(i.id)}')" class="bento-card ${accentCls(i)} p-3 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99]"><div class="min-w-0"><div class="flex items-center gap-1.5"><span class="text-[10px] font-bold tabular-nums text-slate-400">${esc(i.id)}</span>${sBadge(i.safety)}${tBadge(i.trialStatus)}</div><div class="text-[13.5px] font-bold text-slate-900 mt-1 truncate">${esc(i.name)}</div><div class="text-[11px] text-slate-500 truncate">${esc(i.myProjects)}</div></div><div class="text-right shrink-0"><div class="text-[15px] font-bold text-amber-600 tabular-nums">${i.score}/5</div><div class="text-[10.5px] text-slate-500 tabular-nums">${i.stars != null ? '★ ' + fmtStars(i.stars) : '閉源'}</div></div></div>`).join('');
+    }
+
+    function resetAllFilters(silent) {
+      state.search = '';
+      state.category = '全部';
+      state.openFilter = '全部';
+      state.safetyFilter = '全部';
+      state.priceFilter = '全部';
+      state.trialFilter = '全部';
+      const si = document.getElementById('searchInput');
+      if (si) si.value = '';
+      const sc = document.getElementById('searchClearBtn');
+      if (sc) sc.classList.add('hidden');
+      if (!silent) { renderCards(); showToast('已重設篩選條件'); }
+    }
+
+    function renderCards() {
+      const cats = ['全部', ...Array.from(new Set(state.items.map(i => i.categoryShort)))];
+      const cp = document.getElementById('categoryPills');
+      cp.innerHTML = cats.map(c => `<button type="button" data-cat="${esc(c)}" class="cat-pill px-3 py-1.5 rounded-full text-[11.5px] font-semibold shrink-0 ${state.category === c ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'}">${esc(c)}</button>`).join('');
+      cp.querySelectorAll('.cat-pill').forEach(btn => btn.onclick = () => { state.category = btn.dataset.cat; renderCards(); });
+
+      document.getElementById('sortSelect').value = state.sort;
+      const list = getFiltered();
+      const ac = cntFilters();
+      const b = document.getElementById('activeFilterBadge');
+      const fb = document.getElementById('fabFilterCount');
+      b.textContent = fb.textContent = ac;
+      b.classList.toggle('hidden', ac === 0); b.classList.toggle('inline-flex', ac > 0);
+      fb.classList.toggle('hidden', ac === 0); fb.classList.toggle('inline-flex', ac > 0);
+      document.getElementById('resetFiltersBtn').classList.toggle('hidden', ac === 0 && !state.search);
+      document.getElementById('cardsCountLabel').textContent = `顯示 ${list.length} / ${state.items.length} 個項目`;
+
+      document.getElementById('cardsList').innerHTML = list.length ? list.map(i => {
+        const pin = state.pinned.includes(i.id);
+        return `<article class="bento-card ${accentCls(i)} ${pin ? 'is-pinned' : ''} p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="text-[10px] font-bold tabular-nums text-slate-400 mr-0.5">${esc(i.id)}</span>
+                ${oBadge(i.openType)}${sBadge(i.safety)}
+                ${pin ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-slate-900 text-white">已釘選</span>' : ''}
+              </div>
+              <h3 class="text-[15px] font-bold text-slate-900 mt-1.5 leading-tight">${esc(i.name)}</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${esc(i.category)}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-700 text-[12.5px] font-bold tabular-nums">${i.score}/5</div>
+              <div class="text-[10.5px] text-slate-500 tabular-nums mt-1">${i.stars != null ? '★ ' + fmtStars(i.stars) : '閉源'}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200/70 rounded-xl p-2 text-center">
+            <div class="min-w-0"><div class="text-[9.5px] text-slate-400">收費</div><div class="text-[11px] font-semibold text-slate-800 truncate mt-0.5">${esc(i.pricing)}</div></div>
+            <div class="min-w-0 border-x border-slate-200/80 px-1"><div class="text-[9.5px] text-slate-400">狀態</div><div class="mt-0.5">${tBadge(i.trialStatus)}</div></div>
+            <div class="min-w-0"><div class="text-[9.5px] text-slate-400">授權</div><div class="text-[11px] font-semibold text-slate-800 truncate mt-0.5">${esc(i.license.split('（')[0])}</div></div>
+          </div>
+          <div>
+            <p class="text-[12px] text-slate-600 leading-relaxed line-clamp-2">${esc(i.summary)}</p>
+            <div class="flex items-center justify-between gap-2 mt-2">
+              <span class="text-[10.5px] font-medium text-sky-700 bg-sky-50 border border-sky-100 rounded-lg px-2 py-0.5 truncate">${esc(i.myProjects)}</span>
+              <button type="button" data-copy-url="${esc(i.url)}" class="copy-url-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10.5px] font-semibold shrink-0 flex items-center gap-1 active:scale-95">
+                <svg class="ico w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                複製
+              </button>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+            <button type="button" onclick="openDetail('${esc(i.id)}')" class="h-9 rounded-xl bg-white border border-slate-200 text-slate-800 text-[12px] font-semibold flex items-center justify-center gap-1.5 active:scale-95">
+              <svg class="ico w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+              詳情與腦暴
+            </button>
+            <button type="button" onclick="togglePin('${esc(i.id)}')" class="h-9 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-1.5 active:scale-95 ${pin ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}">
+              ${pin ? '<svg class="ico w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>已釘選' : '<svg class="ico w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>釘選對比'}
+            </button>
+          </div>
+        </article>`;
+      }).join('') : '<div class="bento-card accent-slate p-6 text-center"><p class="text-[13px] font-semibold text-slate-700">搵唔到符合條件嘅項目</p><button type="button" onclick="resetAllFilters()" class="mt-3 px-4 h-8 rounded-full bg-slate-900 text-white text-[12px] font-semibold">重設篩選</button></div>';
+
+      document.querySelectorAll('.copy-url-btn').forEach(btn => {
+        btn.onclick = () => copyText(btn.dataset.copyUrl, ' Link');
+      });
+    }
+
+    function togglePin(id) {
+      const idx = state.pinned.indexOf(id);
+      if (idx >= 0) { state.pinned.splice(idx, 1); showToast('已移除釘選'); }
+      else { if (state.pinned.length >= 4) { showToast('最多同時釘選 4 項'); return; } state.pinned.push(id); showToast('已加入對比列'); }
+      if (!state.pinned.includes(state.anchorId)) state.anchorId = state.pinned[0] || '';
+      saveLocalPrefs();
+      renderCards();
+      if (state.tab === 'rank' && state.subTab === 'compare') renderCompare();
+      updateFloatingControls();
+    }
+    function clearPins() {
+      state.pinned = []; state.anchorId = ''; saveLocalPrefs();
+      renderCards();
+      if (state.tab === 'rank' && state.subTab === 'compare') renderCompare();
+      updateFloatingControls();
+      showToast('已清空釘選');
+    }
+    function applyPreset(ids) {
+      const valid = ids.filter(id => state.items.some(i => i.id === id));
+      if (!valid.length) { showToast('此組合項目暫未喺總表內'); return; }
+      state.pinned = valid.slice(0, 4); state.anchorId = state.pinned[0]; saveLocalPrefs();
+      renderCompare(); updateFloatingControls(); showToast('已套用快捷對比組合');
+    }
+    function applyTopScorePreset() {
+      const top = [...state.items].sort((a, b) => b.score - a.score || (b.stars || 0) - (a.stars || 0)).slice(0, 3).map(i => i.id);
+      applyPreset(top);
+    }
+    function applyTopStarsPreset() {
+      const top = [...state.items].filter(i => i.stars != null).sort((a, b) => b.stars - a.stars).slice(0, 3).map(i => i.id);
+      applyPreset(top);
+    }
+    function applyPriorityPreset() {
+      const po = { '試用中': 1, '排隊中': 2, '已落地': 3, '未試': 4, '暫緩': 5, '放棄': 6 };
+      const top = [...state.items].sort((a, b) => (po[a.trialStatus] || 9) - (po[b.trialStatus] || 9) || b.score - a.score).slice(0, 3).map(i => i.id);
+      applyPreset(top);
+    }
+    function updateFloatingControls() {
+      const dock = document.getElementById('focusDockWrap');
+      const showDock = auth.unlocked && state.pinned.length > 0 && !(state.tab === 'rank' && state.subTab === 'compare');
+      dock.classList.toggle('is-hidden', !showDock);
+      document.getElementById('focusDockCount').textContent = state.pinned.length;
+      document.getElementById('focusDockPills').innerHTML = state.pinned.map(id => `<span class="px-2.5 py-1 rounded-full bg-white/15 text-white text-[10.5px] font-semibold shrink-0 whitespace-nowrap">${esc((state.items.find(x => x.id === id) || {}).name || id)}</span>`).join('');
+      const fab = document.getElementById('fabWrap');
+      fab.classList.toggle('with-dock', showDock);
+      if (!auth.unlocked || state.tab !== 'cards') fab.classList.add('is-hidden');
+    }
+
+    function setRankingMode(m) {
+      state.rankingMode = m;
+      ['utility', 'stars', 'action'].forEach(k => {
+        document.getElementById('rankMode-' + k).className = k === m
+          ? 'px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-slate-900 text-white shrink-0'
+          : 'px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0';
+      });
+      renderRankings();
+    }
+
+    function renderRankTab() {
+      if (state.subTab === 'rankings') renderRankings();
+      if (state.subTab === 'charts') renderSvgCharts();
+      if (state.subTab === 'compare') renderCompare();
+    }
+
+    function renderRankings() {
+      let l = [...state.items];
+      if (state.rankingMode === 'utility') l.sort((a, b) => b.score - a.score || (b.stars || -1) - (a.stars || -1));
+      else if (state.rankingMode === 'stars') l = l.filter(i => i.stars != null).sort((a, b) => b.stars - a.stars);
+      else { const p = { '試用中': 1, '排隊中': 2, '已落地': 3, '未試': 4, '暫緩': 5, '放棄': 6 }; l.sort((a, b) => (p[a.trialStatus] || 9) - (p[b.trialStatus] || 9) || b.score - a.score || (b.stars || 0) - (a.stars || 0)); }
+      document.getElementById('rankingsList').innerHTML = l.map((i, idx) => {
+        const m = idx === 0 ? 'bg-amber-400 text-slate-900' : idx === 1 ? 'bg-slate-300 text-slate-900' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-100 text-slate-600';
+        return `<div onclick="openDetail('${esc(i.id)}')" class="bento-card ${accentCls(i)} p-3 flex items-center gap-3 cursor-pointer active:scale-[0.99]"><div class="w-7 h-7 rounded-xl ${m} flex items-center justify-center text-[12px] font-bold tabular-nums shrink-0">${idx + 1}</div><div class="min-w-0 flex-1"><div class="flex items-center gap-1.5"><span class="text-[13.5px] font-bold text-slate-900 truncate">${esc(i.name)}</span>${sBadge(i.safety)}</div><div class="text-[11px] text-slate-500 truncate mt-0.5">${esc(i.categoryShort)} · ${esc(i.pricing)} · ${esc(i.trialStatus)}</div></div><div class="text-right shrink-0"><div class="text-[13.5px] font-bold text-slate-900 tabular-nums">${state.rankingMode === 'stars' ? fmtStars(i.stars) + ' ★' : i.score + ' / 5'}</div></div></div>`;
+      }).join('');
+    }
+
+    function renderBarRows(containerId, rows, maxVal, fmtFn) {
+      document.getElementById(containerId).innerHTML = rows.map(r => {
+        const pct = maxVal > 0 ? Math.max(4, Math.round((r.value / maxVal) * 100)) : 0;
+        return `<div>
+          <div class="flex items-center justify-between text-[11.5px] mb-1 gap-2">
+            <span class="font-semibold text-slate-700 truncate">${esc(r.label)}</span>
+            <span class="tabular-nums font-bold text-slate-900 shrink-0">${fmtFn(r.value)}</span>
+          </div>
+          <div class="h-3 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${r.color}"></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderSvgCharts() {
+      const openItems = state.items.filter(i => i.stars != null).sort((a, b) => b.stars - a.stars);
+      const maxS = openItems.length ? Math.max(...openItems.map(i => i.stars)) : 1;
+      renderBarRows('svgChartStars', openItems.map((i, idx) => ({
+        label: i.name, value: i.stars, color: idx === 0 ? '#059669' : idx === 1 ? '#0284C7' : '#64748B'
+      })), maxS, v => fmtStars(v) + ' ★');
+
+      const sortedU = [...state.items].sort((a, b) => b.score - a.score || (b.stars || 0) - (a.stars || 0));
+      renderBarRows('svgChartUtility', sortedU.map(i => ({
+        label: i.name, value: i.score, color: i.score === 5 ? '#D97706' : i.score === 4 ? '#0284C7' : '#94A3B8'
+      })), 5, v => v + ' / 5');
+
+      const total = Math.max(1, state.items.length);
+      const pass = state.items.filter(i => i.safety === '通過').length;
+      const pend = state.items.filter(i => i.safety === '待複檢').length;
+      const risk = state.items.filter(i => i.safety === '有風險').length;
+      const circ = 2 * Math.PI * 38;
+      const pLen = (pass / total) * circ;
+      const dLen = (pend / total) * circ;
+      const rLen = (risk / total) * circ;
+      document.getElementById('svgChartSafety').innerHTML = `
+        <svg width="104" height="104" viewBox="0 0 100 100" class="shrink-0">
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#E2E8F0" stroke-width="14"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#059669" stroke-width="14" stroke-dasharray="${pLen} ${circ}" transform="rotate(-90 50 50)"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#D97706" stroke-width="14" stroke-dasharray="${dLen} ${circ}" stroke-dashoffset="${-pLen}" transform="rotate(-90 50 50)"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#E11D48" stroke-width="14" stroke-dasharray="${rLen} ${circ}" stroke-dashoffset="${-(pLen + dLen)}" transform="rotate(-90 50 50)"/>
+          <text x="50" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">${state.items.length}項</text>
+        </svg>
+        <div class="space-y-2 text-[12px] flex-1">
+          <div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>通過</span><span class="font-bold tabular-nums">${pass} (${Math.round(pass/total*100)}%)</span></div>
+          <div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>待複檢</span><span class="font-bold tabular-nums">${pend} (${Math.round(pend/total*100)}%)</span></div>
+          <div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>有風險</span><span class="font-bold tabular-nums">${risk} (${Math.round(risk/total*100)}%)</span></div>
+        </div>
+      `;
+
+      const tColors = { '排隊中':'#6366F1', '未試':'#94A3B8', '試用中':'#0284C7', '已落地':'#059669', '暫緩':'#D97706', '放棄':'#E11D48' };
+      const tRows = TRIAL_OPTIONS.map(s => ({ label: s, value: state.items.filter(i => i.trialStatus === s).length, color: tColors[s] }));
+      renderBarRows('svgChartTrial', tRows, Math.max(1, ...tRows.map(r => r.value)), v => v + ' 項');
+    }
+
+    function renderCompare() {
+      const pi = state.pinned.map(id => state.items.find(i => i.id === id)).filter(Boolean);
+      document.getElementById('compareEmptyState').classList.toggle('hidden', pi.length > 0);
+      document.getElementById('compareContent').classList.toggle('hidden', pi.length === 0);
+      if (!pi.length) return;
+      if (!pi.some(i => i.id === state.anchorId)) state.anchorId = pi[0].id;
+      const an = pi.find(i => i.id === state.anchorId);
+
+      document.getElementById('compareAnchorCards').innerHTML = pi.map(i => {
+        const ia = i.id === an.id, d = i.score - an.score;
+        return `<button type="button" onclick="state.anchorId='${esc(i.id)}';renderCompare();" class="p-2.5 rounded-xl border text-left ${ia ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-800 border-slate-200'}"><div class="flex justify-between gap-1"><span class="text-[10px] font-bold opacity-70">${esc(i.id)}</span><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${ia ? 'bg-white/20 text-white' : 'bg-white text-slate-600'}">${ia ? '基準' : d > 0 ? '+' + d : d < 0 ? d : '同分'}</span></div><div class="text-[12.5px] font-bold truncate mt-1">${esc(i.name)}</div></button>`;
+      }).join('');
+
+      renderBarRows('svgChartCompare', pi.map(i => ({
+        label: i.name, value: i.score, color: i.id === an.id ? '#0F172A' : '#0284C7'
+      })), 5, v => v + ' / 5');
+
+      const rows = [['開源性質', i => esc(i.openType)], ['安全初檢', i => sBadge(i.safety)], ['收費模式', i => esc(i.pricing)], ['Stars', i => i.stars != null ? i.stars.toLocaleString() : '閉源'], ['實用指數', i => i.score + '/5'], ['試用狀態', i => tBadge(i.trialStatus)], ['替代對象', i => esc(i.replaces)]];
+      document.getElementById('compareTable').innerHTML = `<thead><tr class="bg-slate-50 border-b border-slate-200"><th class="p-2 text-left text-slate-500 font-semibold w-20">欄位</th>${pi.map(i => `<th class="p-2 text-left font-bold text-slate-900">${esc(i.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, f]) => `<tr class="border-b border-slate-100 last:border-0"><td class="p-2 text-slate-500 font-medium">${l}</td>${pi.map(i => `<td class="p-2 text-slate-800">${f(i)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    }
+
+    function renderSafetyTab() {
+      const blCount = state.blacklist.length;
+      document.getElementById('blacklistCountLabel').textContent = blCount;
+      const blBadge = document.getElementById('blacklistStatusBadge');
+      blBadge.textContent = blCount === 0 ? '乾淨' : `已攔截 ${blCount} 項`;
+      blBadge.className = blCount === 0
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+
+      document.getElementById('blacklistItemsList').innerHTML = state.blacklist.map(b => `
+        <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-[11.5px]">
+          <div class="flex justify-between gap-2 font-bold text-rose-900"><span>${esc(b.id)} · ${esc(b.name)}</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100">${esc(b.riskType)}</span></div>
+          <p class="text-rose-800 mt-1 leading-relaxed">${esc(b.reason)}</p>
+        </div>`).join('');
+
+      document.getElementById('safetyNotesList').innerHTML = state.items.filter(i => i.securityNote && i.securityNote !== '暫無額外備註').map(i => `<div onclick="openDetail('${esc(i.id)}')" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer active:scale-[0.99]"><div class="flex justify-between gap-2 mb-1"><span class="text-[12.5px] font-bold text-slate-900">${esc(i.id)} · ${esc(i.name)}</span>${sBadge(i.safety)}</div><p class="text-[11.5px] text-slate-600 leading-relaxed">${esc(i.securityNote)}</p></div>`).join('');
+    }
+
+    function openDetail(id) {
+      const i = state.items.find(x => x.id === id);
+      if (!i) return;
+      document.getElementById('detailBadges').innerHTML = `<span class="text-[10.5px] font-bold text-slate-400">${esc(i.id)}</span>${oBadge(i.openType)}${sBadge(i.safety)}${tBadge(i.trialStatus)}`;
+      document.getElementById('detailTitle').textContent = i.name;
+      document.getElementById('detailBody').innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+          <div><div class="text-[10px] text-slate-400">實用指數</div><div class="text-[15px] font-bold text-amber-600 tabular-nums mt-0.5">${i.score}/5</div></div>
+          <div class="border-x border-slate-200"><div class="text-[10px] text-slate-400">Stars</div><div class="text-[14px] font-bold text-slate-900 tabular-nums mt-0.5">${i.stars != null ? i.stars.toLocaleString() : '閉源'}</div></div>
+          <div><div class="text-[10px] text-slate-400">收費</div><div class="text-[12.5px] font-bold text-slate-800 mt-1">${esc(i.pricing)}</div></div>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-slate-500 mb-1.5">更新試用狀態（即時寫回 Google Sheet）</div>
+          <div class="flex flex-wrap gap-1.5" id="detailTrialPills">
+            ${TRIAL_OPTIONS.map(st => `<button type="button" data-st="${st}" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold ${i.trialStatus === st ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}">${st}</button>`).join('')}
+          </div>
+        </div>
+        <div class="space-y-2 text-[12.5px] text-slate-700 leading-relaxed">
+          <div class="p-3 rounded-2xl bg-sky-50/80 border border-sky-200/70"><div class="text-[11px] font-bold text-sky-800 mb-1">概要</div>${esc(i.summary)}</div>
+          <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70"><div class="text-[11px] font-bold text-emerald-800 mb-1">應用頭腦風暴（${esc(i.myProjects)}）</div><ul class="space-y-1">${(i.brainstorm || []).map((b, x) => `<li><b>${x + 1}.</b> ${esc(b)}</li>`).join('')}</ul></div>
+          <div class="p-3 rounded-2xl ${i.safety === '通過' ? 'bg-slate-50 border-slate-200' : 'bg-amber-50 border-amber-200'} border"><div class="text-[11px] font-bold mb-1">安全與私隱備註</div>${esc(i.securityNote)}<div class="mt-1.5 text-[11px] text-slate-500"><b>授權：</b>${esc(i.license)}</div></div>
+          <div class="text-[11.5px] bg-slate-50 rounded-2xl p-3 border border-slate-200/80 space-y-1">
+            <div><b>替代對象：</b>${esc(i.replaces)}</div>
+            <div><b>支援平台：</b>${esc(i.platform)}</div>
+            <div><b>環境要求：</b>${esc(i.requirements)}</div>
+            <div><b>熱度動態：</b>${esc(i.popularityNote)}</div>
+            <div><b>來源：</b>${i.sourceUrl ? `<a href="${esc(i.sourceUrl)}" target="_blank" rel="noopener" class="text-sky-600 underline">${esc(i.sourceName)}</a>` : esc(i.sourceName)}</div>
+          </div>
+        </div>`;
+      document.querySelectorAll('#detailTrialPills button').forEach(btn => btn.onclick = () => updateTrial(i.id, btn.dataset.st));
+      document.getElementById('detailFooter').innerHTML = `
+        <button type="button" id="detailCopyBtn" class="h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-[12px] font-semibold flex items-center gap-1.5">複製</button>
+        ${i.folderUrl ? `<a href="${esc(i.folderUrl)}" target="_blank" rel="noopener" class="h-10 px-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[12px] font-semibold flex items-center gap-1.5">資料夾</a>` : ''}
+        <a href="${esc(i.url)}" target="_blank" rel="noopener" class="flex-1 h-10 rounded-xl bg-slate-900 text-white text-[12px] font-semibold flex items-center justify-center gap-1.5">打開官方頁面</a>`;
+      document.getElementById('detailCopyBtn').onclick = () => copyText(i.url, ' Link');
+      document.getElementById('detailModal').classList.add('open');
+    }
+    function closeDetail() { document.getElementById('detailModal').classList.remove('open'); }
+
+    async function updateTrial(id, st) {
+      const i = state.items.find(x => x.id === id);
+      if (!i || i.trialStatus === st) return;
+      const prevStatus = i.trialStatus;
+      i.trialStatus = st;
+      openDetail(id);
+      renderOverview();
+      renderCards();
+      if (state.tab === 'rank') renderRankTab();
+
+      showToast(`正在同步 ${id} →「${st}」…`);
+      try {
+        const res = await callApi({ action: 'updateStatus', token: auth.token, id: id, status: st });
+        if (res && res.ok) {
+          if (res.updatedAt) {
+            state.meta.updatedAt = res.updatedAt;
+            document.getElementById('syncSubtitle').textContent = `22 欄 × 3 分頁 · 同步 ${res.updatedAt}`;
+            document.getElementById('lastSyncTime').textContent = res.updatedAt;
+          }
+          showToast(`已寫入 Sheet：${id}「${st}」`);
+        } else {
+          i.trialStatus = prevStatus;
+          openDetail(id); renderAll();
+          if (res && res.code === 'UNAUTHORIZED') {
+            lockApp();
+            showAuthGate('存取碼已失效，請重新輸入。');
+          } else {
+            showToast('寫入失敗：' + ((res && res.error) || '未知錯誤'));
+          }
+        }
+      } catch (err) {
+        i.trialStatus = prevStatus;
+        openDetail(id); renderAll();
+        showToast('寫入失敗：' + (err && err.message ? err.message : '網路錯誤'));
+      }
+    }
+
+    function renderFilterGroup(elId, opts, key) {
+      const el = document.getElementById(elId);
+      el.innerHTML = opts.map(opt => {
+        const active = state[key] === opt;
+        return `<button type="button" data-val="${esc(opt)}" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-700 border border-slate-200/80'}">${esc(opt)}</button>`;
+      }).join('');
+      el.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => {
+          state[key] = btn.dataset.val;
+          renderFilterSheetControls();
+          renderCards();
+        };
+      });
+    }
+    function renderFilterSheetControls() {
+      renderFilterGroup('filterOpenGroup', ['全部', ...Array.from(new Set(state.items.map(i => i.openType)))], 'openFilter');
+      renderFilterGroup('filterSafetyGroup', ['全部', '通過', '待複檢', '有風險'], 'safetyFilter');
+      renderFilterGroup('filterPriceGroup', ['全部', ...Array.from(new Set(state.items.map(i => i.pricing)))], 'priceFilter');
+      renderFilterGroup('filterTrialGroup', ['全部', ...TRIAL_OPTIONS], 'trialFilter');
+      document.getElementById('filterApplyBtn').textContent = `套用篩選（${getFiltered().length} 項）`;
+    }
+    function openFilterSheet() {
+      renderFilterSheetControls();
+      document.getElementById('filterModal').classList.add('open');
+    }
+    function closeFilter() { document.getElementById('filterModal').classList.remove('open'); }
+
+    function exportCSV() {
+      const h = ['編號','記錄日期','來源','項目名','開源性質','主題分類','替代對象','安全初檢','授權協議','安全與私隱備註','概要','支援平台','環境要求','收費模式','GitHub Stars','熱度動態','實用指數','對應項目','應用頭腦風暴','試用狀態','Link'];
+      const e = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [h.map(e).join(','), ...state.items.map(i => [i.id, i.date, i.sourceUrl || i.sourceName, i.name, i.openType, i.category, i.replaces, i.safety, i.license, i.securityNote, i.summary, i.platform, i.requirements, i.pricing, i.stars ?? '', i.popularityNote, i.score, i.myProjects, (i.brainstorm || []).join(' | '), i.trialStatus, i.url].map(e).join(','))];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'AI工具與GitHub項目審查總庫.csv';
+      a.click();
+      showToast('已下載 CSV 快照');
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderCards();
+      renderRankings();
+      renderSvgCharts();
+      renderCompare();
+      renderSafetyTab();
+      renderFilterSheetControls();
+      updateFloatingControls();
+    }
+
+    document.getElementById('accentToggleBtn').onclick = () => {
+      state.accentLeft = !state.accentLeft;
+      document.body.classList.toggle('accent-left', state.accentLeft);
+      document.getElementById('accentToggleLabel').textContent = state.accentLeft ? '左條' : '頂條';
+      saveLocalPrefs();
+    };
+    document.getElementById('searchInput').oninput = e => {
+      state.search = e.target.value;
+      document.getElementById('searchClearBtn').classList.toggle('hidden', !state.search);
+      renderCards();
+    };
+    document.getElementById('searchClearBtn').onclick = () => {
+      state.search = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchClearBtn').classList.add('hidden');
+      renderCards();
+    };
+    document.getElementById('sortSelect').onchange = e => { state.sort = e.target.value; renderCards(); };
+
+    const obs = new IntersectionObserver(es => {
+      const show = auth.unlocked && state.tab === 'cards' && !es[0].isIntersecting;
+      document.getElementById('fabWrap').classList.toggle('is-hidden', !show);
+    }, { threshold: 0.05 });
+    obs.observe(document.getElementById('cardsTopFilterBar'));
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    loadLocalPrefs();
+    document.getElementById('accentToggleLabel').textContent = state.accentLeft ? '左條' : '頂條';
+    if (auth.token) {
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('bootLoading').classList.remove('hidden');
+      syncFromSheet(false);
+    } else {
+      showAuthGate('');
+    }
+  </script>
+</body>
+</html>
